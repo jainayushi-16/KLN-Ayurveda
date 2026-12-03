@@ -110,9 +110,9 @@ export default function ShopNavBar({
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-[#F6F3EC]/90 backdrop-blur-xl border-b border-[#2F5D34]/15 px-3 sm:px-8 md:px-12 py-3 transition-all shadow-sm">
-        <div className="max-w-[1800px] mx-auto flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
+        <div className="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4 md:gap-8">
           {/* Brand Logo with Text */}
-          <Link href="/" className="flex-none flex items-center gap-2 sm:gap-2.5 group">
+          <Link href="/" className="order-1 flex-none flex items-center gap-2 sm:gap-2.5 group min-w-0">
             <Image
               src="/images/kln-logo.jpg"
               alt="KLN Ayurveda Logo"
@@ -120,13 +120,13 @@ export default function ShopNavBar({
               width={48}
               className="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-full group-hover:scale-105 active:scale-95 transition-transform"
             />
-            <span className="font-extrabold text-xs sm:text-sm md:text-base text-[#2F5D34] uppercase tracking-wider">
+            <span className="nav-brand-text font-extrabold text-xs sm:text-sm md:text-base text-[#2F5D34] uppercase tracking-wider truncate">
               KLN Ayurveda
             </span>
           </Link>
 
           {/* Search Bar with History Dropdown */}
-          <div className="flex-1 min-w-[120px] max-w-2xl mx-1 sm:mx-4 relative z-20">
+          <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1 min-w-0 sm:min-w-[120px] max-w-2xl mx-0 sm:mx-4 relative z-20">
             <input
               type="text"
               value={searchQuery || ""}
@@ -222,7 +222,7 @@ export default function ShopNavBar({
           </div>
 
           {/* Action Icons */}
-          <div className="flex items-center gap-1.5 sm:gap-3 flex-none">
+          <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-3 flex-none">
 
             {/* Desktop Language Selector Capsule */}
             <div className="hidden md:flex items-center bg-white/90 backdrop-blur-xl border border-[#2F5D34]/20 p-1.5 rounded-full shadow-sm">

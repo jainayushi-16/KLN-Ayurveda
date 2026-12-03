@@ -338,3 +338,77 @@ body::-webkit-scrollbar {
 .hero-explore-btn:hover {
   animation-play-state: paused;
 }
+
+/* ==========================================================================
+   Responsive safety rules
+   ========================================================================== */
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+a,
+span,
+li {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 768px) {
+  .general-title,
+  .hero-container .hero-title,
+  .hero-container .hero-text-scroll h1 {
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .nutrition-box .list-wrapper {
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    border-radius: 1.75rem;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .footer-section input {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-brand-text {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .general-title {
+    font-size: 2.6rem;
+    line-height: 1.05;
+  }
+
+  .hero-container .hero-content .hero-title,
+  .hero-container .hero-text-scroll h1 {
+    font-size: 2.75rem;
+  }
+
+  .footer-section .copyright-box {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    gap: 1rem;
+  }
+}

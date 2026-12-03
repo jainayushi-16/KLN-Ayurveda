@@ -93,7 +93,7 @@ export default function NavBar() {
             width={40}
             className="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full transition-transform duration-300 group-hover:scale-110"
           />
-          <span className={`font-extrabold text-xs sm:text-sm md:text-base ${isHome ? "text-white" : "text-[#2F5D34]"} uppercase tracking-wider pr-1`}>
+          <span className={`nav-brand-text font-extrabold text-xs sm:text-sm md:text-base ${isHome ? "text-white" : "text-[#2F5D34]"} uppercase tracking-wider pr-1`}>
             KLN Ayurveda
           </span>
         </Link>
@@ -136,7 +136,7 @@ export default function NavBar() {
               <NotificationBell />
               <Link
                 href="/profile"
-                className={isHome ? "size-10 sm:size-11 rounded-full bg-[#2F5D34] text-white backdrop-blur-xl border border-white/20 flex items-center justify-center hover:bg-[#254A2A] transition-all shadow-xl hover:scale-105 active:scale-95" : "size-10 sm:size-11 rounded-full bg-white/90 backdrop-blur-xl border border-white/80 flex items-center justify-center text-[#2F5D34] hover:bg-[#2F5D34] hover:text-white transition-all shadow-xl hover:scale-105 active:scale-95"}
+                className={isHome ? "hidden sm:flex size-10 sm:size-11 rounded-full bg-[#2F5D34] text-white backdrop-blur-xl border border-white/20 items-center justify-center hover:bg-[#254A2A] transition-all shadow-xl hover:scale-105 active:scale-95" : "hidden sm:flex size-10 sm:size-11 rounded-full bg-white/90 backdrop-blur-xl border border-white/80 items-center justify-center text-[#2F5D34] hover:bg-[#2F5D34] hover:text-white transition-all shadow-xl hover:scale-105 active:scale-95"}
                 title={t("nav.myProfile", {}, "My Profile")}
               >
                 <User className="w-5 h-5" />
@@ -144,7 +144,7 @@ export default function NavBar() {
 
               <button
                 onClick={logout}
-                className={isHome ? "size-10 sm:size-11 rounded-full bg-[#2F5D34] text-white backdrop-blur-xl border border-white/20 flex items-center justify-center hover:bg-red-600 transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer" : "size-10 sm:size-11 rounded-full bg-white/90 backdrop-blur-xl border border-white/80 flex items-center justify-center text-red-600 hover:bg-red-600 hover:text-white transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer"}
+                className={isHome ? "hidden sm:flex size-10 sm:size-11 rounded-full bg-[#2F5D34] text-white backdrop-blur-xl border border-white/20 items-center justify-center hover:bg-red-600 transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer" : "hidden sm:flex size-10 sm:size-11 rounded-full bg-white/90 backdrop-blur-xl border border-white/80 items-center justify-center text-red-600 hover:bg-red-600 hover:text-white transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer"}
                 title={t("nav.logout", {}, "Logout")}
               >
                 <LogOut className="w-4 h-4" />
@@ -153,7 +153,7 @@ export default function NavBar() {
           ) : (
             <button
               onClick={openAuthModal}
-              className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#2F5D34] to-[#1B351E] text-white font-extrabold text-xs uppercase tracking-wider shadow-xl hover:shadow-[0_10px_25px_rgba(47,93,52,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer border border-white/20"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-[#2F5D34] to-[#1B351E] text-white font-extrabold text-xs uppercase tracking-wider shadow-xl hover:shadow-[0_10px_25px_rgba(47,93,52,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer border border-white/20"
             >
               <span>🔑</span>
               <span className="text-white">{t("nav.signIn", {}, "Sign In")}</span>
@@ -166,8 +166,9 @@ export default function NavBar() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className={isHome ? "md:hidden size-10 rounded-full bg-[#2F5D34] text-white backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer" : "md:hidden size-10 rounded-full bg-white/90 backdrop-blur-xl border border-white/80 flex items-center justify-center text-[#3D1A4F] shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"}
             aria-label="Toggle Mobile Menu"
+            aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X className="w-5 h-5 text-white" /> : <Menu className="w-5 h-5 text-white" />}
+            {mobileMenuOpen ? <X className={`w-5 h-5 ${isHome ? "text-white" : "text-[#3D1A4F]"}`} /> : <Menu className={`w-5 h-5 ${isHome ? "text-white" : "text-[#3D1A4F]"}`} />}
           </button>
         </div>
       </nav>
