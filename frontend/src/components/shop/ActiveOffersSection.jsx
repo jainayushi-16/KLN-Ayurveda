@@ -1,39 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import offerApi from "@/services/offer.api";
+import { useState } from "react";
 import { Tag, Sparkles, Copy, Check, Calendar, ArrowRight, Zap, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useActiveOffers } from "@/hooks/useActiveOffers";
 import toast from "react-hot-toast";
 
 export default function ActiveOffersSection() {
   const { t, isHindi } = useLanguage();
-  const [offers, setOffers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { offers, loading } = useActiveOffers();
   const [copiedCode, setCopiedCode] = useState("");
-
-  useEffect(() => {
-    async function fetchOffers() {
-      try {
-        setLoading(true);
-        const res = await offerApi.getActiveOffers();
-        let rawOffers = [];
-        if (Array.isArray(res?.data)) rawOffers = res.data;
-        else if (Array.isArray(res?.message)) rawOffers = res.message;
-        else if (Array.isArray(res)) rawOffers = res;
-        else if (Array.isArray(res?.offers)) rawOffers = res.offers;
-
-        setOffers(rawOffers);
-      } catch (err) {
-        console.error("Failed to load active offers section:", err);
-        setOffers([]);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOffers();
-  }, []);
 
   const handleCopyCode = (code) => {
     navigator.clipboard.writeText(code);

@@ -1,36 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import offerApi from "@/services/offer.api";
+import { useState } from "react";
 import { Sparkles, Copy, Check } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useCartStore } from "@/store/useCartStore";
+import { useActiveOffers } from "@/hooks/useActiveOffers";
 import toast from "react-hot-toast";
 
 export default function ActiveOffersBanner() {
   const { t } = useLanguage();
   const { appliedCoupon } = useCartStore();
-  const [offers, setOffers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { offers, loading } = useActiveOffers();
   const [copiedCode, setCopiedCode] = useState("");
 
   const activeCartCode = (appliedCoupon?.code || "").toUpperCase();
-
-  useEffect(() => {
-    async function fetchOffers() {
-      try {
-        setLoading(true);
-        const res = await offerApi.getActiveOffers();
-        const rawOffers = res ? (Array.isArray(res.data) ? res.data : Array.isArray(res.message) ? res.message : Array.isArray(res) ? res : []) : [];
-        setOffers(rawOffers);
-      } catch (err) {
-        console.error("Failed to load active offers banner:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOffers();
-  }, []);
 
   const handleCopyCode = (offer) => {
     const isUsed = Boolean(offer.isUsed || offer.isMaxUsed);

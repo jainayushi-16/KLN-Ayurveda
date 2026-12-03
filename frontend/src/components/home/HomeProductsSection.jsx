@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import ProductCard from "@/components/shop/ProductCard";
 import { productApi } from "@/services/product.api";
 import { useCartStore } from "@/store/useCartStore";
@@ -18,33 +19,29 @@ import { PRODUCTS } from "@/constants/products";
 export default function HomeProductsSection() {
   const router = useRouter();
   const { t } = useLanguage();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const { isAuthenticated, openAuthModal } = useAuthStore();
   const { addToCart } = useCartStore();
   const { wishlistIds, toggleWishlist } = useWishlistStore();
   const { setBuyNowProduct } = useBuyNowStore();
 
-  useEffect(() => {
-    async function loadHomeProducts() {
-      try {
-        setLoading(true);
-        const res = await productApi.getProducts();
-        const apiData = res?.data?.items || res?.data || (Array.isArray(res) ? res : []);
-        const fetched = Array.isArray(apiData) ? apiData : [];
-        const existingIds = new Set(fetched.map((p) => p.id));
-        const missingLocal = PRODUCTS.filter((p) => !existingIds.has(p.id));
-        setProducts([...fetched, ...missingLocal]);
-      } catch (err) {
-        console.error("Error loading products:", err);
-        setProducts(PRODUCTS);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadHomeProducts();
-  }, []);
+  // Uses the same query key/shape as the shop page so both pages share the
+  // TanStack Query cache instead of calling /products twice.
+  const { data: fetchedProductsData } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const res = await productApi.getProducts();
+      return res?.data?.items || res?.data || (Array.isArray(res) ? res : []);
+    },
+  });
+
+  const products = useMemo(() => {
+    const fetched = Array.isArray(fetchedProductsData) ? fetchedProductsData : [];
+    if (fetched.length === 0) return PRODUCTS;
+    const existingIds = new Set(fetched.map((p) => p.id));
+    const missingLocal = PRODUCTS.filter((p) => !existingIds.has(p.id));
+    return [...fetched, ...missingLocal];
+  }, [fetchedProductsData]);
 
   const handleAddToCart = (product, quantity = 1) => {
     addToCart(product.id, quantity);

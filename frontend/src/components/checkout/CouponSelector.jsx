@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import offerApi from "@/services/offer.api";
-import toast from "react-hot-toast";
+import { useActiveOffers } from "@/hooks/useActiveOffers";
 
 export default function CouponSelector({
   subtotal = 0,
@@ -15,29 +14,8 @@ export default function CouponSelector({
   const { t, isHindi } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [inputCode, setInputCode] = useState("");
-  const [coupons, setCoupons] = useState([]);
-  const [loadingCoupons, setLoadingCoupons] = useState(false);
-
-  useEffect(() => {
-    async function loadActiveCoupons() {
-      try {
-        setLoadingCoupons(true);
-        const res = await offerApi.getActiveOffers();
-        let list = [];
-        if (Array.isArray(res?.data)) list = res.data;
-        else if (Array.isArray(res?.message)) list = res.message;
-        else if (Array.isArray(res)) list = res;
-        else if (Array.isArray(res?.offers)) list = res.offers;
-        setCoupons(list);
-      } catch (e) {
-        console.warn("Failed to load active coupons:", e);
-        setCoupons([]);
-      } finally {
-        setLoadingCoupons(false);
-      }
-    }
-    loadActiveCoupons();
-  }, []);
+  // Shares the TanStack Query cache with the shop banner/section components.
+  const { offers: coupons, loading: loadingCoupons } = useActiveOffers();
 
   const handleSelectCoupon = async (code) => {
     if (onApplyCoupon) {

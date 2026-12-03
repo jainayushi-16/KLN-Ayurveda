@@ -35,6 +35,77 @@ export const axiosClient = axios.create({
   withCredentials: true,
 });
 
+// Share identical GET requests and briefly cache their result. This prevents
+// duplicate cart/wishlist/offer/profile calls when several components mount
+// together. Any non-GET request invalidates the cache so mutations stay fresh.
+const GET_CACHE_TTL_MS = 10_000;
+const getResponseCache = new Map();
+const pendingGetRequests = new Map();
+let cacheGeneration = 0;
+
+const stableStringify = (value) => {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    if (value instanceof URLSearchParams) return value.toString();
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${key}:${stableStringify(value[key])}`)
+      .join(",")}}`;
+  }
+  return String(value);
+};
+
+const getRequestKey = (url, config = {}) =>
+  `${url}?${stableStringify(config.params || {})}`;
+
+export const clearApiCache = () => {
+  getResponseCache.clear();
+  pendingGetRequests.clear();
+  cacheGeneration += 1;
+};
+
+const originalGet = axiosClient.get.bind(axiosClient);
+
+axiosClient.get = (url, config = {}) => {
+  const shouldCache =
+    config.cache !== false &&
+    !config.signal &&
+    !config.responseType;
+  if (!shouldCache) {
+    return originalGet(url, config);
+  }
+
+  const key = getRequestKey(url, config);
+  const now = Date.now();
+  const cached = getResponseCache.get(key);
+
+  if (cached && now - cached.timestamp < (config.cacheTtl ?? GET_CACHE_TTL_MS)) {
+    return Promise.resolve(cached.data);
+  }
+
+  const pending = pendingGetRequests.get(key);
+  if (pending) return pending;
+
+  const generation = cacheGeneration;
+  const request = originalGet(url, config)
+    .then((data) => {
+      if (generation === cacheGeneration) {
+        getResponseCache.set(key, { data, timestamp: Date.now() });
+      }
+      return data;
+    })
+    .finally(() => {
+      if (pendingGetRequests.get(key) === request) {
+        pendingGetRequests.delete(key);
+      }
+    });
+
+  pendingGetRequests.set(key, request);
+  return request;
+};
+
 // Request Interceptor: Attach JWT Token & Accept-Language Header
 axiosClient.interceptors.request.use(
   (config) => {
@@ -46,6 +117,11 @@ axiosClient.interceptors.request.use(
       const lang = localStorage.getItem("kln_language") || "en-IN";
       config.headers["Accept-Language"] = lang;
     }
+
+    if (config.method && config.method.toLowerCase() !== "get") {
+      clearApiCache();
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -70,6 +146,7 @@ axiosClient.interceptors.response.use(
       if (isNetworkError && !error.config?.url?.includes("/auth/me")) {
         toast.error("Connecting to KLN backend server...", { id: "kln_network_error" });
       } else if (status === 401) {
+        clearApiCache();
         const hadToken = Boolean(localStorage.getItem("kln_token"));
         localStorage.removeItem("kln_token");
         if (hadToken && !error.config?.url?.includes("/auth/me")) {

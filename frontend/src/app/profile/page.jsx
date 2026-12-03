@@ -160,12 +160,13 @@ function ProfileContent() {
       setIsLoading(true);
       try {
         useOrderStore.getState().fetchUserOrders().catch(() => {});
-        useWishlistStore.getState().fetchWishlist().catch(() => {});
 
+        // Reuse the wishlist store (also used by the navbar) instead of
+        // hitting the duplicate profile wishlist endpoint.
         const [profileRes, addrRes, wishlistRes] = await Promise.allSettled([
           profileApi.getProfile(),
           profileApi.getAddresses(),
-          profileApi.getWishlist(),
+          useWishlistStore.getState().fetchWishlist(),
         ]);
 
         if (profileRes.status === "fulfilled" && profileRes.value?.data) {
@@ -191,7 +192,7 @@ function ProfileContent() {
             dateOfBirth: dob,
             gender,
             fullName: fnm,
-            avatar: persistentAvatar || prev?.avatar,
+            avatar: persistentAvatar || authUser?.avatar,
           };
 
           setUser(cleanUser);
@@ -204,11 +205,11 @@ function ProfileContent() {
         } else {
           setAddresses(getStoredAddresses());
         }
-        if (wishlistRes.status === "fulfilled" && wishlistRes.value?.data) {
-          const items = Array.isArray(wishlistRes.value.data)
-            ? wishlistRes.value.data
-            : wishlistRes.value.data.items || [];
-          setWishlist(items);
+        if (wishlistRes.status === "fulfilled") {
+          const storeItems = useWishlistStore.getState().items;
+          if (Array.isArray(storeItems) && storeItems.length > 0) {
+            setWishlist(storeItems);
+          }
         }
       } catch (err) {
         console.error("Profile load error:", err);

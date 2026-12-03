@@ -67,7 +67,11 @@ export default function AdminNotificationsPage() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 20000);
+    const interval = setInterval(() => {
+      // Skip polling while the admin tab is in the background.
+      if (typeof document !== "undefined" && document.hidden) return;
+      fetchNotifications();
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 

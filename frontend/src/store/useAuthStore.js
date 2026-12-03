@@ -27,6 +27,7 @@ export const useAuthStore = create((set, get) => ({
   token: getSavedToken(),
   isAuthenticated: Boolean(getSavedToken()),
   isAuthChecking: false,
+  hasCheckedAuth: false,
   isAuthModalOpen: false,
   modalMessage: "Please sign in to continue shopping.",
   pendingAction: null,
@@ -61,7 +62,14 @@ export const useAuthStore = create((set, get) => ({
     }
     const savedAvatar = typeof window !== "undefined" ? localStorage.getItem("kln_avatar") : null;
     const finalUser = { ...user, avatar: savedAvatar || user?.avatar };
-    set({ user: finalUser, token, isAuthenticated: true });
+    set({ user: finalUser, token, isAuthenticated: true, hasCheckedAuth: true });
+
+    // Load the freshly authenticated user's cart once. Wishlist merging is
+    // handled separately by login/register.
+    try {
+      const { useCartStore } = require("./useCartStore");
+      useCartStore.getState().fetchCart(true).catch(() => {});
+    } catch (e) {}
   },
 
   updateUser: (updatedFields) => {
@@ -101,11 +109,17 @@ export const useAuthStore = create((set, get) => ({
     set({ user: newUser });
   },
 
-  checkAuth: async () => {
+  checkAuth: async (force = false) => {
+    // Session was already validated this browser session; avoid hitting
+    // /auth/me again on every page that mounts (home, login, admin layout).
+    if (!force && get().hasCheckedAuth) {
+      return get().isAuthenticated;
+    }
+
     set({ isAuthChecking: true });
     const token = get().token;
     if (!token) {
-      set({ isAuthenticated: false, user: null, isAuthChecking: false });
+      set({ isAuthenticated: false, user: null, isAuthChecking: false, hasCheckedAuth: true });
       return false;
     }
     try {
@@ -117,7 +131,7 @@ export const useAuthStore = create((set, get) => ({
           avatar: savedAvatar || res.data.avatar || get().user?.avatar,
         };
         get().updateUser(finalUser);
-        set({ isAuthenticated: true, isAuthChecking: false });
+        set({ isAuthenticated: true, isAuthChecking: false, hasCheckedAuth: true });
         return true;
       }
     } catch (err) {
@@ -127,9 +141,9 @@ export const useAuthStore = create((set, get) => ({
           localStorage.removeItem("kln_token");
         } catch (e) {}
       }
-      set({ user: null, token: null, isAuthenticated: false, isAuthChecking: false });
+      set({ user: null, token: null, isAuthenticated: false, isAuthChecking: false, hasCheckedAuth: true });
     }
-    set({ isAuthChecking: false });
+    set({ isAuthChecking: false, hasCheckedAuth: true });
     return false;
   },
 
@@ -229,7 +243,24 @@ export const useAuthStore = create((set, get) => ({
       useOrderStore.setState({ orders: [], currentOrder: null });
     } catch (e) {}
 
-    set({ user: null, token: null, isAuthenticated: false });
+    // Clear per-user cart so the next account never sees stale items/counts
+    try {
+      const { useCartStore, markCartStale } = require("./useCartStore");
+      markCartStale();
+      useCartStore.setState({
+        cart: null,
+        items: [],
+        totalItems: 0,
+        subtotal: 0,
+        totalAmount: 0,
+        shipping: 0,
+        tax: 0,
+        appliedCoupon: null,
+        couponDiscount: 0,
+      });
+    } catch (e) {}
+
+    set({ user: null, token: null, isAuthenticated: false, hasCheckedAuth: false });
     toast.success("Logged out successfully.");
     if (typeof window !== "undefined") {
       window.location.href = "/login";

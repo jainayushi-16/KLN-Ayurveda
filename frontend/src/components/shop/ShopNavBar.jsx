@@ -22,8 +22,8 @@ export default function ShopNavBar({
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isAuthenticated, openAuthModal, logout } = useAuthStore();
-  const { totalItems, fetchCart } = useCartStore();
-  const { wishlistIds, fetchWishlist } = useWishlistStore();
+  const { totalItems } = useCartStore();
+  const { wishlistIds } = useWishlistStore();
 
   // Search History State
   const [showHistory, setShowHistory] = useState(false);

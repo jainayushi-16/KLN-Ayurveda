@@ -12,6 +12,15 @@ const getSavedAppliedCoupon = () => {
   }
 };
 
+// Tracks which auth token the in-memory cart was loaded for. The cart is not
+// persisted, so this also resets on a full page reload. It prevents the navbar
+// and page components from re-fetching the same cart on every navigation.
+let loadedCartToken = null;
+
+export const markCartStale = () => {
+  loadedCartToken = null;
+};
+
 export const useCartStore = create((set, get) => ({
   cart: null,
   items: [],
@@ -25,11 +34,17 @@ export const useCartStore = create((set, get) => ({
   appliedCoupon: getSavedAppliedCoupon(),
   couponDiscount: getSavedAppliedCoupon()?.discountAmount || 0,
 
-  fetchCart: async () => {
-    if (typeof window !== "undefined" && !localStorage.getItem("kln_token")) {
+  fetchCart: async (options = {}) => {
+    if (typeof window === "undefined") return;
+    const force = options === true || options?.force === true;
+    const token = localStorage.getItem("kln_token");
+    if (!token) {
+      loadedCartToken = null;
       set({ isLoading: false });
       return;
     }
+    if (!force && loadedCartToken === token) return;
+
     set({ isLoading: true, error: null });
     try {
       const res = await cartApi.getCart();
@@ -43,6 +58,7 @@ export const useCartStore = create((set, get) => ({
           shipping: res.data.shipping || 0,
           tax: res.data.tax || 0,
         });
+        loadedCartToken = token;
       }
     } catch (err) {
       // Unauthenticated / empty cart

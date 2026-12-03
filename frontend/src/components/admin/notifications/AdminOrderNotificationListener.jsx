@@ -31,9 +31,12 @@ export default function AdminOrderNotificationListener() {
 
   useEffect(() => {
     let isSubscribed = true;
+    let timer = null;
 
-    // Check for latest orders every 15 seconds
+    // Poll less often and only while the tab is visible.
+    const CHECK_INTERVAL_MS = 60000;
     const checkNewOrders = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const res = await axiosClient.get("/admin/orders?page=1&limit=5");
         if (!isSubscribed) return;
@@ -121,12 +124,34 @@ export default function AdminOrderNotificationListener() {
       }
     };
 
-    checkNewOrders();
-    const timer = setInterval(checkNewOrders, 15000);
+    const startPolling = () => {
+      if (timer) return;
+      checkNewOrders();
+      timer = setInterval(checkNewOrders, CHECK_INTERVAL_MS);
+    };
+
+    const stopPolling = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.hidden) {
+        stopPolling();
+      } else {
+        startPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       isSubscribed = false;
-      clearInterval(timer);
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 

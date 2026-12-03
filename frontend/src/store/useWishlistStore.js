@@ -3,6 +3,15 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { wishlistApi } from "@/services/wishlist.api";
 import toast from "react-hot-toast";
 
+// Loaded once per auth token per browser session, then kept in sync through
+// store mutations. Prevents the navbar and pages from re-fetching the same
+// wishlist on every navigation.
+let loadedWishlistToken = null;
+
+export const markWishlistStale = () => {
+  loadedWishlistToken = null;
+};
+
 export const useWishlistStore = create(
   persist(
     (set, get) => ({
@@ -11,12 +20,16 @@ export const useWishlistStore = create(
       isLoading: false,
       error: null,
 
-      fetchWishlist: async () => {
-        const isAuth = typeof window !== "undefined" && Boolean(localStorage.getItem("kln_token"));
-        if (!isAuth) {
+      fetchWishlist: async (options = {}) => {
+        const force = options === true || options?.force === true;
+        const token = typeof window !== "undefined" ? localStorage.getItem("kln_token") : null;
+        if (!token) {
           // Keep current local guest wishlist state intact
+          loadedWishlistToken = null;
           return;
         }
+        if (!force && loadedWishlistToken === token) return;
+
         set({ isLoading: true, error: null });
         try {
           const res = await wishlistApi.getWishlist();
@@ -35,6 +48,7 @@ export const useWishlistStore = create(
             }));
             const ids = items.map((i) => i.productId).filter(Boolean);
             set({ items, wishlistIds: ids });
+            loadedWishlistToken = token;
           }
         } catch (err) {
           console.warn("Fetch wishlist error:", err);
@@ -74,7 +88,7 @@ export const useWishlistStore = create(
             await wishlistApi.addToWishlist(productId);
             toast.success("Saved to Wishlist ♥");
           }
-          await get().fetchWishlist();
+          await get().fetchWishlist(true);
         } catch (err) {
           toast.error(err.message || "Failed to update wishlist.");
         }
@@ -115,7 +129,7 @@ export const useWishlistStore = create(
       mergeGuestWishlist: async () => {
         const guestIds = get().wishlistIds || [];
         if (guestIds.length === 0) {
-          await get().fetchWishlist();
+          await get().fetchWishlist(true);
           return;
         }
         try {
@@ -133,13 +147,14 @@ export const useWishlistStore = create(
             }
           }
           // Fetch final merged server wishlist
-          await get().fetchWishlist();
+          await get().fetchWishlist(true);
         } catch (err) {
           console.error("Wishlist merge error:", err);
         }
       },
 
       clearWishlist: () => {
+        loadedWishlistToken = null;
         set({ items: [], wishlistIds: [], isLoading: false, error: null });
       },
     }),
